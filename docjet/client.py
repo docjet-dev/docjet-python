@@ -121,6 +121,31 @@ class DocJetClient:
     def _auth_headers(self) -> dict[str, str]:
         return {"Authorization": f"Bearer {self._api_key}"}
 
+    @staticmethod
+    def _compact(**fields: Any) -> dict[str, Any]:
+        """Build a request body, dropping keys whose value is None."""
+        return {k: v for k, v in fields.items() if v is not None}
+
+    def _request(
+        self,
+        method: str,
+        path: str,
+        *,
+        json_body: dict[str, Any] | None = None,
+        params: dict[str, str] | None = None,
+        requires_auth: bool = True,
+    ) -> Any:
+        """Issue a request, raise DocJetError on non-2xx, return the parsed JSON."""
+        response = self._client.request(
+            method,
+            path,
+            params=params,
+            json=json_body,
+            headers=self._auth_headers() if requires_auth else None,
+        )
+        self._raise_for_error(response)
+        return response.json()
+
     def _validate_template_id(self, template_id: str | None) -> None:
         if template_id is not None and not SLUG_RE.match(template_id):
             raise DocJetError(
@@ -156,23 +181,11 @@ class DocJetClient:
     ) -> RenderResult:
         """Render a PDF document. Returns a signed download URL."""
         self._validate_template_id(template_id)
-        body: dict[str, Any] = {}
-        if template_id is not None:
-            body["template_id"] = template_id
-        if html is not None:
-            body["html"] = html
-        if data is not None:
-            body["data"] = data
-        if options is not None:
-            body["options"] = options
-        response = self._client.post(
-            "/v1/render",
-            params={"response": "url"},
-            json=body,
-            headers=self._auth_headers(),
+        body = self._compact(template_id=template_id, html=html, data=data, options=options)
+        return cast(
+            RenderResult,
+            self._request("POST", "/v1/render", json_body=body, params={"response": "url"}),
         )
-        self._raise_for_error(response)
-        return cast(RenderResult, response.json())
 
     def render_image(
         self,
@@ -185,34 +198,16 @@ class DocJetClient:
     ) -> RenderResult:
         """Render a PNG image. Returns a signed download URL."""
         self._validate_template_id(template_id)
-        body: dict[str, Any] = {}
-        if template_id is not None:
-            body["template_id"] = template_id
-        if html is not None:
-            body["html"] = html
-        if data is not None:
-            body["data"] = data
-        if width is not None:
-            body["width"] = width
-        if height is not None:
-            body["height"] = height
-        response = self._client.post(
-            "/v1/image",
-            params={"response": "url"},
-            json=body,
-            headers=self._auth_headers(),
+        body = self._compact(template_id=template_id, html=html, data=data, width=width, height=height)
+        return cast(
+            RenderResult,
+            self._request("POST", "/v1/image", json_body=body, params={"response": "url"}),
         )
-        self._raise_for_error(response)
-        return cast(RenderResult, response.json())
 
     def list_templates(self) -> list[TemplateInfo]:
         """List all available templates. Public endpoint — no authentication."""
-        response = self._client.get("/v1/templates")
-        self._raise_for_error(response)
-        return cast("list[TemplateInfo]", response.json())
+        return cast("list[TemplateInfo]", self._request("GET", "/v1/templates", requires_auth=False))
 
     def usage(self) -> UsageInfo:
         """Get current API key usage for the billing period."""
-        response = self._client.get("/v1/keys/usage", headers=self._auth_headers())
-        self._raise_for_error(response)
-        return cast(UsageInfo, response.json())
+        return cast(UsageInfo, self._request("GET", "/v1/keys/usage"))
