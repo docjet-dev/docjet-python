@@ -1,0 +1,35 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "docjet"
+version = "1.0.0"
+description = "Typed Python SDK for the DocJet document generation API - render branded PDFs and PNG images, verify webhook signatures."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+authors = [{ name = "DocJet", email = "support@docjet.dev" }]
+keywords = ["pdf", "document-generation", "html-to-pdf", "invoice", "webhook", "og-image"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Typing :: Typed",
+]
+dependencies = ["httpx>=0.27"]
+
+[project.urls]
+Homepage = "https://docjet.dev"
+Documentation = "https://docjet.dev"
+API = "https://api.docjet.dev"
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["docjet"]
